@@ -7,7 +7,6 @@ RUN apk upgrade --update \
         findutils \
         git \
         gmp-dev \
-        gnu-libiconv \
         icu-data-full \
         icu-dev \
         libpng-dev \
@@ -34,14 +33,17 @@ RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 
 RUN sed -i \
-    -e 's/^;\(date.timezone =.*\)/date.timezone = UTC/' \
-    -e 's/^\(max_execution_time =\).*/\1 120/' \
     -e 's/^\(max_input_time =\).*/\1 120/' \
-    -e 's/^\(memory_limit =\).*/\1 1G/' \
-    -e 's/^\(upload_max_filesize =\).*/\1 50M/' \
-    -e 's/^\(post_max_size =\).*/\1 50M/' \
     -e 's/^\(error_reporting =\).*/\1 E_ALL/' \
     /usr/local/etc/php/php.ini
+
+# Settings overridable at runtime with env vars (docker run -e / compose environment)
+ENV PHP_DATE_TIMEZONE=UTC \
+    PHP_MEMORY_LIMIT=1G \
+    PHP_MAX_EXECUTION_TIME=120 \
+    PHP_UPLOAD_MAX_FILE_SIZE=50M \
+    PHP_POST_MAX_SIZE=50M
+COPY ./zz-env.ini /usr/local/etc/php/conf.d/zz-env.ini
 
 COPY ./docker.conf /usr/local/etc/php-fpm.d/docker.conf
 RUN sed -i \
